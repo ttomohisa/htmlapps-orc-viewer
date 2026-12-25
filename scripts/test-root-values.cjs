@@ -148,7 +148,15 @@ for (const target of targets) {
       assert.equal($('#languageButton').textContent, label); assert.equal($('#languageButton')['aria-label'], accessible); assert.equal($('#languageButton').title, accessible);
       assert.equal(c.t('localBadge'), privacy); assert.ok(c.t('helpRootValues').includes('root'));
     }
-    assert.equal(app.version, '1.0.2'); assert.match(source, /id="versionBadge">v1\.0\.2</);
+ assert.match(app.version, /^\d+\.\d+\.\d+$/);
+  {
+    const expected = /(?:^|[\\/])src[\\/]/.test(target) ? '<!--BK:VERSION-->' : app.version;
+    assert.doesNotMatch(source, /<[^>]*\b(?:class="version(?:-badge)?"|id="versionBadge")/);
+    const footer = source.match(/<footer\b[^>]*data-bk-footer[\s\S]*?<\/footer>/)[0];
+    const about = source.match(/<details [^>]*data-bk-about[^>]*>[\s\S]*?<dd[^>]*>([^<]*(?:<!--BK:VERSION-->)?[^<]*)<\/dd>/);
+    assert.ok(footer.includes('v' + expected));
+    assert.equal(about[1].replace(/^v/, ''), expected);
+  }
     if (target !== 'src/index.template.html') assert.match(source, /"version":"1\.0\.2"/);
   });
 }
