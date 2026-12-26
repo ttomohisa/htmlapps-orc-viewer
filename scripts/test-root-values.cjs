@@ -14,6 +14,8 @@ if (!targets.length) targets.push('src/index.template.html', 'dist/index.html', 
 function element() {
   return { children: [], dataset: {}, listeners: {}, textContent: '', classList: { add() {}, toggle() {} },
     append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
+    querySelector() { return this.children.flatMap(row=>row.children).find(cell=>cell.tabIndex===0); },
+    focus() { this.focused=true; },
     setAttribute(name, value) { this[name] = value; }, addEventListener(name, fn) { this.listeners[name] = fn; }, showModal() { this.open = true; } };
 }
 function harness(source) {
@@ -56,6 +58,12 @@ for (const target of targets) {
     c.renderTable(fs);
     const rows = $('#dataTableWrap').children[0].children[1].children;
     assert.deepEqual(rows.map(row => row.children[1].textContent), expected);
+    rows[0].children[1].listeners.click();
+    assert.equal(rows.filter(row=>row.children[1].tabIndex===0).length,1);
+    assert.equal(rows[0].children[1].focused,true);
+    rows[1].children[1].listeners.click();
+    assert.equal(rows[1].children[1].tabIndex,0);
+    assert.equal(rows[0].children[1].tabIndex,-1);
     rows[0].children[1].listeners.click();
     assert.equal($('#cellField').textContent, 'root'); assert.equal($('#cellValue').textContent, expected[0]);
     c.renderRecords(fs);
@@ -157,6 +165,6 @@ for (const target of targets) {
     assert.ok(footer.includes('v' + expected));
     assert.equal(about[1].replace(/^v/, ''), expected);
   }
-    if (target !== 'src/index.template.html') assert.match(source, /"version":"1\.0\.2"/);
+    if (target !== 'src/index.template.html') assert.match(source, /"version":"1\.0\.3"/);
   });
 }
