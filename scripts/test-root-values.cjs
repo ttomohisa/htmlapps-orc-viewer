@@ -165,6 +165,6 @@ for (const target of targets) {
     assert.ok(footer.includes('v' + expected));
     assert.equal(about[1].replace(/^v/, ''), expected);
   }
-    if (target !== 'src/index.template.html') assert.match(source, /"version":"1\.0\.3"/);
+    if (target !== 'src/index.template.html') assert.ok(source.includes('"version":"' + app.version + '"'));
   });
 }
