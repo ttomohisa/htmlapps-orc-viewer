@@ -1,7 +1,5 @@
 # ORC Viewer
 
-Help・列選択・Cell Inspector は、縦幅が狭い画面でも閉じる操作を表示し、背後のページを動かさずに内容をスクロールできます。
-
 [![GitHub Pages](https://github.com/ttomohisa/htmlapps-orc-viewer/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/ttomohisa/htmlapps-orc-viewer/actions/workflows/deploy-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Single HTML](https://img.shields.io/badge/distribution-single%20HTML-0ea5e9)](https://ttomohisa.github.io/htmlapps-orc-viewer/)
@@ -18,14 +16,12 @@ GitHub Pagesから最初のHTMLを読み込んだ後、選択したファイル�
 
 [![ORC Viewerの画面](assets/screenshot.png)](https://ttomohisa.github.io/htmlapps-orc-viewer/)
 
-DECIMAL列は値の精度を落とさず数値順に並べ替えます。ルートがSTRUCT以外の場合も、`root`列・Record・Cell Inspector・現在ページのCSVで値を確認できます。ヘッダーの言語切り替えはEN / JA表記です。時刻の表示はミリ秒単位で、書き込み側のタイムゾーン解釈に既知の差異があります。元の時刻・精度が必要な場合は専用のORCツールで確認してください。
-
 ## 主な機能
 
 - **ORCの末尾情報から確認** — PostScript / Footerを先に読み、行データを展開する前にファイル構造を確認します。
-- **Schema・Stripe・列統計を確認** — ネストSchema、Stripe構成、圧縮方式、Metadata、ファイルレベルのColumn Statisticsを確認できます。
+- **ファイル情報とスキーマを確認** — ストライプの構成、圧縮方式、メタデータ、入れ子の列を含むファイル全体の列統計を確認できます。
 - **現在ページに必要なStripeだけデコード** — ORC全体を一度にメモリへ展開せず、現在ページに重なるStripeだけ読み込みます。
-- **ネスト値を確認** — Primitiveに加え、Readerが対応するstruct / list / map / unionを確認できます。
+- **入れ子の値を確認** — 基本型に加え、STRUCT、LIST、MAP、UNIONに対応します。ルートがSTRUCT以外の場合、値はプレビューとCSVの `root` 列に表示されます。
 - **一般的な圧縮方式に対応** — NONE / ZLIB / SNAPPY / LZ4に対応し、ブラウザにデコーダーがある場合はZSTDも利用します。
 - **現在ページを確認・出力** — Table / Record、列名検索、表示列、キーボード対応の現在ページソート、Cell Inspector、CSVコピー／保存に対応します。
 - **ファイルごとに状態を分離** — 壊れたORCがあっても他ファイルは開き、エラーや表示内容は別タブへ残りません。
@@ -40,10 +36,10 @@ CSVのコピー・保存は、選択したページの読み込みが正常に�
 
 ### 単一HTMLをダウンロードして使う
 
-1. リポジトリから [`dist/index.html`](https://github.com/ttomohisa/htmlapps-orc-viewer/blob/main/dist/index.html) をダウンロードします。
+1. [`orc-viewer.html`](orc-viewer.html) をGitHubで開き、**Download raw file** で保存します。
 2. 最新のChromiumベースブラウザ、Firefox、Safariで直接開きます。
 
-`dist/index.self-extract.html` も収録しています。こちらはブラウザ内で可読版HTMLを復元してから起動するSelf-extract版です。
+ローカルでビルドすると、通常版に加えて、起動時にブラウザ内で展開する圧縮版も生成されます。
 
 ### ローカルでビルドする
 
@@ -56,14 +52,25 @@ Python、Node.js、ローカルWebサーバーは不要です。Windows PowerShe
 
 ## 使い方
 
-1. `.orc` ファイルを1つ以上追加します。
-2. 行数、圧縮方式、Stripe数、Metadata、Column Statisticsを確認します。
-3. SchemaをTree / Rawで確認します。
+1. `.orc` ファイルを1つ以上選択するか、ドロップします。スマートフォンでは一覧でファイルを選び、隣の「閉じる」で選択中のファイルを閉じます。
+2. 「ファイル情報」で行数や圧縮方式を確認します。メタデータ、ストライプ、列統計の各表にはTabキーで移動し、矢印キーでスクロールできます。
+3. スキーマをTree / Rawで確認します。ファイルの検査に成功するとスキーマをコピーできます。
 4. ページ操作でレコードを確認します。現在ページに必要なStripeだけデコードされます。
 5. Table / Recordを切り替え、ネスト値はCell Inspectorで確認します。
 6. **列**で最上位の列名を検索し、表示する列を選んで**完了**を押します。英字の大文字・小文字を区別しない文字列の部分一致です。検索中も選択状態を保持します。**すべて表示**は検索結果以外も選択し、**キャンセル**またはEscは変更を破棄します。開き直すと検索は空になります。
-7. Tableの列名ボタンをクリック、またはEnter / Spaceで操作すると、現在ページが昇順・降順・元の順に切り替わります。矢印で並べ替え方向を示し、キーボードのフォーカスは列名に残ります。
+7. Tableの列名ボタンをクリック、またはEnter / Spaceで操作すると、現在ページが昇順・降順・元の順に切り替わります。矢印で並べ替え方向を示し、キーボードのフォーカスは列名に残ります。DECIMAL列は値の精度を保って数値順に並べ替えます。
 8. 現在ページをCSVとしてコピーまたは保存します。検索だけでは表示列やCSVの内容は変わりません。
+
+### キーボードと画面幅
+
+- 幅621px以上では、各ファイル名と閉じるボタンにTabキーで順に移動できます。幅620px以下ではファイルの選択欄と画面下のナビゲーションを使います。最後のファイルを閉じると「ファイルを選択」にフォーカスが戻ります。
+- TableではTabキーでデータ領域に出入りし、矢印キー・Home・Endで移動します。Enterでセルの詳細を開き、Escで閉じます。
+
+### 値の読み方
+
+- TIMESTAMPは書き込み側の現地時刻です。夏時間を反映し、タイムゾーンが未記録または不明な場合はUTCを使います。TIMESTAMP_INSTANTは常にUTCで、末尾に `Z` が付きます。
+- プレビューとCSVは小数秒を最大9桁まで保持します。統計の最小値・最大値はファイルに記録された精度で表示します。古い形式の統計には最初のデータストライプのタイムゾーンを使います。
+- 空のBINARYは `binary (0 B)` と表示し、nullや空文字と区別します。BINARY、GEOMETRY、GEOGRAPHYは16進数で表示します。長い値はCSVでも省略されます。地図表示には対応していません。
 
 ## GitHub Pagesで公開する
 
@@ -108,7 +115,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-
 
 ビルド／検査では、依存ロック、未置換プレースホルダー、実行時通信の制約、単一HTML生成、Self-extract版の生成・復元検証などを確認します。
 
-リポジトリ全体の検査には、ページ状態の小さな回帰テスト用にNode.js 24以降も必要です。テストは架空のデコード済みレコードとDOM・コピー・保存のテスト用代替処理を使用し、実際のORCファイルやブラウザーの動作確認に代わるものではありません。ソース変更後はビルドし、`dist/index.html` を追跡対象の `orc-viewer.html` にコピーしてから全体検査を実行してください。両者の一致検査ではビルド日時だけを除外します。
+リポジトリ全体の検査にはNode.js 24以降も必要です。Apache ORCのテストファイルで読み取り結果を検証し、テスト用データでページ切り替えや出力の動作を確認します。ソース変更後はビルドし、`dist/index.html` を追跡対象の `orc-viewer.html` にコピーしてから全体検査を実行してください。ビルド日時とソースリビジョンを除いて一致することを確認します。PlaywrightとChromiumがある環境では `node scripts/mobile-layout.browser.cjs` で画面幅とキーボード操作も検証できます。
 
 ## プライバシーと通信防止
 
@@ -128,7 +135,7 @@ ORC Readerは公開されているApache ORCファイル形式仕様をもとに
 
 ## 依存関係
 
-ORC Viewer v1.0.2 は、実行時のサードパーティJavaScriptライブラリを同梱していません。
+ORC Viewerは実行時のサードパーティJavaScriptライブラリを同梱していません。
 
 形式・プロジェクトに関する補足は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を確認してください。
 
@@ -144,12 +151,4 @@ Copyright © 2026 ttomohisa
 
 ## バージョンとライセンス
 
-ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。画面幅が820px以下のときも同じ場所から開けます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。
-
-## v1.0.3
-
-ファイル選択を1つのボタンにまとめました。表はTabで出入りし、矢印・Home・Endで移動、Enterで詳細を確認できます。空ファイルを選んだ際の再選択手順も案内します。
-
-## v1.0.4
-
-ファイル名と閉じるボタンを分け、キーボードでファイルを切り替えたり閉じたりした後も操作を続けられるようにしました。ファイル情報の表はTabキーで選び、矢印キーでスクロールできます。
+ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。画面幅が820px以下ではフッターが非表示になりますが、ヘルプは引き続き利用できます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。

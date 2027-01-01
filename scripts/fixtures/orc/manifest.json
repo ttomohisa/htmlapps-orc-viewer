@@ -18,5 +18,12 @@
       "path": "decimal.orc",
       "sha256": "5b9715d9674bcb83ab4939ddfd0bf99eda611b84dc07e3321b8529445c12c496"
     }
+  ],
+  "generated": [
+    {
+      "path": "spatial-time.orc",
+      "writer": "Apache ORC Java 2.3.1",
+      "sha256": "314b7d2780d23066eabf7d036771a05f76d1b0172c4a4d328113420c618c32e4"
+    }
   ]
 }

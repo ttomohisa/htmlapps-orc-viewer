@@ -74,7 +74,7 @@ function appHarness(source) {
   // Unrelated metadata UI and native clipboard are controlled sinks; page/table/record UI remains real.
   context.renderOverview = () => {};
   context.copyText = async text => { copies.push(text); return true; };
-  for (const prefix of ["$('#pageSizeSelect').addEventListener", "$('#tableModeButton').addEventListener", "$('#columnsButton').addEventListener"]) {
+  for (const prefix of ["$('#pageSizeSelect').addEventListener", "$('#tableModeButton').addEventListener", "$('#columnsButton').addEventListener", "$('#copySchemaButton').addEventListener"]) {
     vm.runInContext(source.split('\n').find(line => line.trim().startsWith(prefix)), context);
   }
   const outputLine = source.split('\n').find(line => line.trim().startsWith("$('#outputFilename').addEventListener"));
@@ -228,6 +228,37 @@ for (const target of targets) {
     const inspect = h.context.inspectFile(h.file); await h.exportBlocked();
     h.inspections[0].reject(Error('Invalid file')); await inspect;
     assert.equal(h.file.inspection, 'error'); await h.exportBlocked();
+  });
+  check('schema copy requires a ready schema and guards even forced clicks after inspection fails', async h => {
+    const messages = [];
+    h.context.toast = text => messages.push(text);
+    const copy = () => h.emit('#copySchemaButton', 'click');
+    const unavailable = async () => {
+      assert.equal(h.$('#copySchemaButton').disabled, true);
+      const count = h.copies.length;
+      await copy();
+      assert.equal(h.copies.length, count);
+      assert.match(messages.at(-1), /^copyFailed/);
+    };
+    h.file.header.schema.fields = [];
+    h.context.renderActive();
+    assert.equal(h.$('#copySchemaButton').disabled, false);
+    await copy();
+    assert.deepEqual(JSON.parse(h.copies[0]), {format: 'Apache ORC', fields: []});
+    const broken = h.makeFile('broken.orc');
+    h.context.state.activeId = broken.id;
+    const inspecting = h.context.inspectFile(broken);
+    await unavailable();
+    h.inspections[0].reject(Error('Invalid file'));
+    await inspecting;
+    await unavailable();
+    h.context.closeFile(broken.id);
+    assert.equal(h.$('#copySchemaButton').disabled, false);
+    h.context.copyText = async () => { throw Error('Clipboard unavailable'); };
+    await copy();
+    assert.match(messages.at(-1), /^copyFailed/);
+    h.context.closeFile(h.file.id);
+    await unavailable();
   });
   check('reinspection invalidates older page results and cache writes', async h => {
     const old = h.jump(1), inspect = h.context.inspectFile(h.file);
