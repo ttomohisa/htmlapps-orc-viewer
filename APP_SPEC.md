@@ -1,14 +1,10 @@
 # ORC Viewer App Spec
 
-## Final Help version information
-
-- Share one version between the desktop footer and About this app. Keep the local-processing wording and the data and export behavior unchanged.
-
 ## Purpose
 
 Open Apache ORC files locally and inspect schema, stripes, column statistics, metadata, and a paged data preview.
 
-## v1.0.2 scope
+## Scope
 
 - One or many `.orc` files
 - Register supported files as separate tabs before parsing, so one broken file does not stop the remaining files from opening
@@ -16,7 +12,7 @@ Open Apache ORC files locally and inspect schema, stripes, column statistics, me
 - Per-file tab state; a broken file never leaks its error or content into another tab
 - Tail-first inspection of PostScript and Footer
 - Schema Tree / Raw views
-- Stripe list and file-level column statistics
+- Stripe list and file-level column statistics for top-level and nested fields
 - Data preview reads only stripes overlapping the current page
 - Primitive types plus struct/list/map/union decoding
 - Generic compression: NONE, ZLIB, SNAPPY, LZ4; ZSTD when browser-native decoding is available; LZO unsupported
@@ -25,7 +21,7 @@ Open Apache ORC files locally and inspect schema, stripes, column statistics, me
 - Japanese / English and mobile bottom navigation
 - Fully local processing; `connect-src 'none'`
 
-## Non-goals for v1.0.2
+## Non-goals
 
 - Editing or rewriting ORC
 - SQL/query engine
@@ -36,7 +32,17 @@ Open Apache ORC files locally and inspect schema, stripes, column statistics, me
 
 - Non-STRUCT roots retain the schema field name `root` in decoded row wrappers, Table, Record, Cell Inspector, current-page sorting, and CSV. Null, list, map, union, binary, and logical values are preserved by this wrapper; STRUCT root fields remain unchanged.
 - The header language button shows the target language as EN or JA, with a localized accessible name and tooltip. Keep the existing Japanese/English fully-local badge and privacy explanation.
-- Timestamp decoding is unchanged: presentation is limited to milliseconds and has known writer-time-zone limitations. In the Apache `TestOrcFile.testTimestamp.orc` fixture, records 10 and 12 render one hour earlier than the gold wall-clock values. This patch repairs missing fields, not timestamp fidelity.
+- Copy schema is enabled only for a successfully inspected file with a schema. Guard the handler against missing headers, invalid files and clipboard errors. A page decode failure does not invalidate a readable schema.
+
+## ORC values and statistics
+
+- TIMESTAMP uses the writer's local midnight on 2015-01-01 as the base for each stripe. Recover the wall clock using the offset at the resulting instant, including daylight saving changes. Use UTC when the zone is missing or unrecognized. The viewer's local time zone has no effect.
+- Show TIMESTAMP as `YYYY-MM-DD HH:mm:ss.f` and TIMESTAMP_INSTANT as UTC `YYYY-MM-DDTHH:mm:ss.fZ`. Preserve up to nine fractional digits, trimming trailing zeros down to one digit. Table, Record, Inspector and current-page CSV use the same text. Inspector identifies the ORC timestamp type. Sorting must preserve subsecond order.
+- All 12 rows in `TestOrcFile.testTimestamp.orc` must match the Apache gold strings, including rows 10 and 12.
+- If a timestamp falls outside the browser's Date range, show the original ORC seconds and nanoseconds for that value. Omit out-of-range bounds from statistics.
+- Display timestamp bounds at the precision in the footer. Prefer UTC statistics, which already encode the wall clock for TIMESTAMP. Older local statistics have no file-level zone. Use the first data stripe's writer zone when available, with the same UTC fallback. Do not read extra stripes for statistics.
+- List schema paths in field order, including list items, map keys and values, and union members. Use the ORC type ID to look up each field's statistics. Exclude the enclosing STRUCT root, as in the schema view. Localize null indicators in both languages.
+- Show empty BINARY as `binary (0 B)`, distinct from null and the empty string. GEOMETRY and GEOGRAPHY use the existing bounded hexadecimal byte preview, including in CSV. The viewer does not interpret coordinates or draw maps.
 
 ## Page result ownership and CSV readiness
 
@@ -46,7 +52,7 @@ Open Apache ORC files locally and inspect schema, stripes, column statistics, me
 - Rapid page jumps and page-size changes must not mix the range label, visible records, and CSV. Superseded reads stop after their current stripe completes.
 - Switching tabs preserves each file's latest result, sort, hidden columns, filename, and two-stripe cache. A completed empty page is not reloaded just because its tab is activated.
 - A failed page can be retried by changing the rows per page or switching away and back. Inspection or page work from a closed tab cannot restore its rows, cache, progress, or UI.
-- Reinspection invalidates old page results and cached stripes before parsing again. ORC decoding and compression support are unchanged.
+- Reinspection invalidates old page results and cached stripes before parsing again.
 
 ## Column selection and current-page sorting
 
@@ -57,17 +63,20 @@ Open Apache ORC files locally and inspect schema, stripes, column statistics, me
 - Table column names are native keyboard-operable buttons. Sorting retains the existing ascending → descending → original-order cycle and current-page comparator, including null-last ordering.
 - Header `aria-sort` and a visible indicator expose direction; after a sort rerender, focus returns to the activated header button when it held focus.
 - Keyboard-activated dialog controls must not be treated as backdrop clicks; only a click targeting the dialog itself and outside its bounds dismisses it.
-- Column indexes remain the identity even for duplicate names. Labels render as text. DECIMAL fields sort by exact numeric value using normalized sign/integer/fraction digits, with nulls last and source-stable equal values in both directions. Other field types retain their comparator. Parser, nested values, BigInt/binary formatting, CSV schema, page ownership, and two-stripe cache are unchanged.
+- Column indexes remain the identity even for duplicate names. Labels render as text. DECIMAL fields sort by exact numeric value using normalized sign/integer/fraction digits, with nulls last and source-stable equal values in both directions.
 
 ## Automated regression checks
 
-Run `scripts/check-repository.ps1` with PowerShell and Node.js 24 or later. It builds both standalone variants and runs the same small synthetic page-state and column-inspection regressions against source, readable HTML, the self-extract payload, and tracked root HTML. The page-state tests use decoder/DOM doubles. The root-value tests also parse genuine pinned Apache ORC timestamp, STRUCT, decimal and empty fixtures and verify Table/Record/Inspector/CSV functions. Collection-root controls isolate the row adapter with a decoder double. None of these Node.js tests execute a browser. Fixture provenance and known timestamp exceptions are documented in `scripts/fixtures/orc/README.md`.
+Run `scripts/check-repository.ps1` with PowerShell and Node.js 24 or later. It builds both standalone variants and runs the same checks against source, readable HTML, the self-extract payload and tracked root HTML. The page-state tests use decoder and DOM doubles. The root-value tests parse the [pinned Apache fixtures](scripts/fixtures/orc/README.md) and exercise Table, Record, Inspector, statistics and CSV. Use `node scripts/mobile-layout.browser.cjs` with Playwright and Chromium for browser checks.
 
 ## Responsive control behavior
 
-Help, Columns, and Cell Inspector keep their Close controls visible in short windows; dialog content scrolls without moving the page behind it.
+- Help, Columns and Cell Inspector keep their Close controls visible in short windows. Dialog content scrolls without moving the page behind it.
 - Opening any modal prevents background page scrolling.
-- The local-processing badge retains its shared shield/check icon.
+- Above 620 CSS pixels, Tab reaches each file name and its close button separately. At 620 pixels or less, show a selector with a separate button to close the selected file and bottom navigation. A long file name wraps in File information so the full name remains readable. Keep focus in the file list after switching or closing a file. Closing the last file returns focus to the picker.
+- Give the picker and the data cells one Tab stop each. Use arrow keys, Home or End to move between cells, Enter to open details and Tab to leave the table. A zero-byte file prompts the user to select another file.
+- Tab reaches the metadata, stripes and column statistics regions individually. Arrow keys scroll the focused region. Accessible names and Help follow the selected language.
+- The local-processing badge retains its shared shield/check icon and is hidden with the informational footer at 820 CSS pixels or less.
 
 ## Offline application information
 
@@ -76,11 +85,3 @@ Help, Columns, and Cell Inspector keep their Close controls visible in short win
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
-
-## v1.0.3 — Interaction requirements
-
-Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
-
-## v1.0.4 — Interaction requirements
-
-Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. You can also focus the file details table and scroll with the arrow keys.

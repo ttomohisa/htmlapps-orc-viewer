@@ -1,19 +1,22 @@
 # Changelog
 
+## v1.0.5 - 2027-01-01
+
+- Close the selected file from the phone layout at 620 CSS pixels or less. Return focus to the selector or, after closing the last file, the file picker.
+- Disable schema copy when inspection fails and handle clipboard failures.
+- Restore TIMESTAMP wall times using the stripe writer's time zone, preserve nanoseconds and show TIMESTAMP_INSTANT in UTC. Use the same formats for timestamp statistics and identify both types in Cell Inspector.
+- Preview GEOMETRY and GEOGRAPHY as hexadecimal bytes. Mark zero-length BINARY values as `binary (0 B)` in the preview, Inspector and CSV.
+- Include nested fields in column statistics. Localize null indicators and accessible names. Allow keyboard scrolling in Metadata, Stripes and Column statistics.
+
 ## v1.0.4 - 2026-12-27
 
-- Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. You can also focus the file details table and scroll with the arrow keys.
+- Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. The Stripes table accepts keyboard focus and arrow-key scrolling.
 
-## 1.0.3 - 2026-12-26
+## v1.0.3 - 2026-12-26
 
 - Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
-
-## Unreleased
-
-- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Place the version and app license in the desktop footer, hidden at 820 CSS pixels or less. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
-
-- Move only the lower informational footer version to the end of Help. Preserve the existing 620px phone hiding for that version, the header version, and the footer name and local-processing wording. No parser, data, export, dependency, or version changes.
 
 ## v1.0.2 - 2026-10-10
 
